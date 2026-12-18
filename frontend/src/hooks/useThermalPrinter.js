@@ -78,14 +78,16 @@ export function useThermalPrinter() {
 
       setIsPrinting(true);
       try {
-        const encoder = new ReceiptPrinterEncoder();
+        const is80mm = shopSettings.printer_width === '80';
+        const columns = is80mm ? 42 : 32;
+        const maxChars = is80mm ? 42 : 30;
+        const divider = '-'.repeat(maxChars);
+        const encoder = new ReceiptPrinterEncoder({ columns });
+
         const shopName = shopSettings.shop_name || 'CleanWash Laundry';
         const shopAddress = shopSettings.shop_address || '';
         const shopPhone = shopSettings.shop_phone || '';
         const footer = shopSettings.receipt_footer || 'Terima kasih telah mencuci di tempat kami!';
-        const is80mm = shopSettings.printer_width === '80';
-        const maxChars = is80mm ? 42 : 24;
-        const divider = '-'.repeat(maxChars);
 
         const wrapText = (text, width) => {
           const words = String(text || '').split(/\s+/).filter(Boolean);
