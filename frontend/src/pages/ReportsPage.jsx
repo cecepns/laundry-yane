@@ -3,7 +3,7 @@ import { TrendingUp, TrendingDown, DollarSign, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { request } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { formatCurrency, toISODate } from '@/utils/format';
+import { formatCurrency, formatDate, formatDateTime, toISODate } from '@/utils/format';
 import DatePickerInput from '@/components/DatePickerInput';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
@@ -32,16 +32,49 @@ export default function ReportsPage() {
     fetchReport();
   }, [fetchReport]);
 
+  const escapeCsv = (val) => {
+    const str = String(val ?? '');
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
   const exportCsv = () => {
     if (!report) return;
-    const lines = [
+    const rows = [
       ['Laporan Keuangan CleanWash Laundry'],
-      [`Periode,${report.startDate} s/d ${report.endDate}`],
-      [`Total Pemasukan,${report.totalIncome}`],
-      [`Total Pengeluaran,${report.totalExpense}`],
-      [`Laba Bersih,${report.netProfit}`],
+      ['Periode', `${report.startDate} s/d ${report.endDate}`],
+      [],
+      ['RINGKASAN KEUANGAN'],
+      ['Total Pemasukan', report.totalIncome],
+      ['Total Pengeluaran', report.totalExpense],
+      ['Laba Bersih', report.netProfit],
+      [],
+      ['RINCIAN PEMASUKAN'],
+      ['Tanggal', 'Invoice', 'Pelanggan', 'Metode Bayar', 'Nominal', 'Kasir'],
+      ...(report.incomeDetails || []).map((item) => [
+        formatDateTime(item.paid_at),
+        item.invoice_number,
+        item.customer_name,
+        String(item.payment_method || '').toUpperCase(),
+        item.amount,
+        item.cashier_name,
+      ]),
+      [],
+      ['RINCIAN PENGELUARAN'],
+      ['Tanggal', 'Keterangan', 'Kategori', 'Nominal', 'Dicatat Oleh', 'Catatan'],
+      ...(report.expenseDetails || []).map((item) => [
+        formatDate(item.expense_date),
+        item.title,
+        String(item.category || '').replace('_', ' ').toUpperCase(),
+        item.amount,
+        item.user_name,
+        item.notes || '-',
+      ]),
     ];
-    const csv = lines.map((l) => l.join(',')).join('\n');
+
+    const csv = '\uFEFF' + rows.map((r) => r.map(escapeCsv).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

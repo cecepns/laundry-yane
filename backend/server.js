@@ -755,6 +755,24 @@ app.get('/api/reports/financial', authenticate, requireRole('admin'), async (req
       'SELECT category, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count FROM expenses WHERE expense_date BETWEEN ? AND ? GROUP BY category',
       [startDate, endDate]
     );
+    const [incomeDetails] = await pool.query(
+      `SELECT p.paid_at, t.invoice_number, c.name AS customer_name, p.payment_method, p.amount, u.name AS cashier_name
+       FROM payments p
+       JOIN transactions t ON p.transaction_id = t.id
+       JOIN customers c ON t.customer_id = c.id
+       JOIN users u ON p.user_id = u.id
+       WHERE DATE(p.paid_at) BETWEEN ? AND ?
+       ORDER BY p.paid_at DESC`,
+      [startDate, endDate]
+    );
+    const [expenseDetails] = await pool.query(
+      `SELECT e.expense_date, e.title, e.category, e.amount, u.name AS user_name, e.notes
+       FROM expenses e
+       JOIN users u ON e.user_id = u.id
+       WHERE e.expense_date BETWEEN ? AND ?
+       ORDER BY e.expense_date DESC, e.id DESC`,
+      [startDate, endDate]
+    );
 
     const totalIncome = Number(income.total);
     const totalExpense = Number(expense.total);
@@ -769,6 +787,8 @@ app.get('/api/reports/financial', authenticate, requireRole('admin'), async (req
         netProfit: totalIncome - totalExpense,
         paymentByMethod,
         expenseByCategory,
+        incomeDetails,
+        expenseDetails,
       },
     });
   } catch (err) {
