@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shirt, Lock, User, Loader2 } from 'lucide-react';
+import { Shirt, Lock, User, Loader2, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 
@@ -9,6 +9,30 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setInstallPrompt(null);
+      }
+    } else {
+      toast('Untuk install: buka menu browser lalu pilih "Install App" atau "Add to Home Screen"', {
+        icon: '📱',
+      });
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -74,12 +98,17 @@ export default function LoginPage() {
             {loading ? 'Memproses...' : 'Masuk ke Aplikasi'}
           </button>
         </form>
-
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-400 space-y-1">
-          <p>Demo Akun: <strong>admin</strong> / <strong>password</strong> (Owner)</p>
-          <p>Demo Akun: <strong>pegawai</strong> / <strong>password</strong> (Kasir)</p>
-        </div>
       </div>
+
+      {/* Floating PWA Install Button */}
+      <button
+        type="button"
+        onClick={handleInstallPwa}
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-full shadow-lg hover:shadow-xl transition-all"
+      >
+        <Download className="w-4 h-4 text-sky-400" />
+        <span>Install Aplikasi</span>
+      </button>
     </div>
   );
 }
