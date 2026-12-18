@@ -84,7 +84,7 @@ export function useThermalPrinter() {
         const shopPhone = shopSettings.shop_phone || '';
         const footer = shopSettings.receipt_footer || 'Terima kasih telah mencuci di tempat kami!';
         const is80mm = shopSettings.printer_width === '80';
-        const maxChars = is80mm ? 44 : 30;
+        const maxChars = is80mm ? 42 : 24;
         const divider = '-'.repeat(maxChars);
 
         const wrapText = (text, width) => {
@@ -137,9 +137,15 @@ export function useThermalPrinter() {
           .line(divider);
 
         (transaction.items || []).forEach((item) => {
-          builder = builder
-            .line(item.service_name)
-            .line(`  ${item.quantity} ${item.unit} x ${formatCurrency(item.price)} = ${formatCurrency(item.subtotal)}`);
+          const itemLine = ` ${item.quantity} ${item.unit} x ${formatCurrency(item.price)} = ${formatCurrency(item.subtotal)}`;
+          builder = builder.line(item.service_name);
+          if (itemLine.length <= maxChars) {
+            builder = builder.line(itemLine);
+          } else {
+            builder = builder
+              .line(` ${item.quantity} ${item.unit} x ${formatCurrency(item.price)}`)
+              .line(` = ${formatCurrency(item.subtotal)}`);
+          }
         });
 
         builder = builder
