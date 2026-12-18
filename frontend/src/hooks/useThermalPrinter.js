@@ -83,18 +83,49 @@ export function useThermalPrinter() {
         const shopAddress = shopSettings.shop_address || '';
         const shopPhone = shopSettings.shop_phone || '';
         const footer = shopSettings.receipt_footer || 'Terima kasih telah mencuci di tempat kami!';
-        const divider = shopSettings.printer_width === '80' ? '------------------------------------------------' : '--------------------------------';
+        const is80mm = shopSettings.printer_width === '80';
+        const maxChars = is80mm ? 44 : 30;
+        const divider = '-'.repeat(maxChars);
+
+        const wrapText = (text, width) => {
+          const words = String(text || '').split(/\s+/).filter(Boolean);
+          const lines = [];
+          let current = '';
+          for (const word of words) {
+            if (!current) {
+              current = word;
+            } else if ((current + ' ' + word).length <= width) {
+              current += ' ' + word;
+            } else {
+              lines.push(current);
+              current = word;
+            }
+          }
+          if (current) lines.push(current);
+          return lines;
+        };
 
         let builder = encoder
           .initialize()
           .codepage('cp437')
           .align('center')
-          .bold(true)
-          .line(shopName)
-          .bold(false);
+          .bold(true);
 
-        if (shopAddress) builder = builder.line(shopAddress);
-        if (shopPhone) builder = builder.line(`Telp: ${shopPhone}`);
+        wrapText(shopName, maxChars).forEach((l) => {
+          builder = builder.line(l);
+        });
+        builder = builder.bold(false);
+
+        if (shopAddress) {
+          wrapText(shopAddress, maxChars).forEach((l) => {
+            builder = builder.line(l);
+          });
+        }
+        if (shopPhone) {
+          wrapText(`Telp: ${shopPhone}`, maxChars).forEach((l) => {
+            builder = builder.line(l);
+          });
+        }
 
         builder = builder
           .line(divider)
@@ -121,8 +152,13 @@ export function useThermalPrinter() {
           .line(`Dibayar  : ${formatCurrency(transaction.paid_amount)}`)
           .line(`Status   : ${String(transaction.payment_status || '').toUpperCase().replace('_', ' ')}`)
           .line(divider)
-          .align('center')
-          .line(footer)
+          .align('center');
+
+        wrapText(footer, maxChars).forEach((l) => {
+          builder = builder.line(l);
+        });
+
+        builder = builder
           .newline()
           .newline()
           .newline()
