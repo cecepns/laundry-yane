@@ -90,7 +90,7 @@ export default function SidebarLayout({ children }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-slate-900 text-slate-100 border-r border-slate-800 flex flex-col transition-all duration-300 ease-in-out ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-[100dvh] bg-slate-900 text-slate-100 border-r border-slate-800 flex flex-col transition-all duration-300 ease-in-out ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${collapsed ? 'lg:w-20' : 'lg:w-64'} w-64`}
       >
@@ -212,6 +212,15 @@ export default function SidebarLayout({ children }) {
           <div className="flex items-center gap-2 lg:hidden">
             <span className="text-sm font-bold text-slate-800">CleanWash POS</span>
           </div>
+
+          <button
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors lg:hidden"
+            title="Keluar"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Keluar</span>
+          </button>
         </header>
 
         <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">{children}</main>
